@@ -1233,6 +1233,7 @@ public partial class MainWindow : Window
         BlurSwitch.IsChecked = _settings.Blur;
         AutostartSwitch.IsChecked = _settings.Autostart;
         HttpApiSwitch.IsChecked = _settings.HttpApiEnabled;
+        HttpApiPortBox.Text = _settings.HttpApiPort.ToString();
         FolderAutoDeleteSwitch.IsChecked = _settings.FolderAutoDelete;
         FolderDaysBox.Text = (_settings.FolderAutoDeleteDays > 0 ? _settings.FolderAutoDeleteDays : 30).ToString();
         RefreshFolderDays();
@@ -1288,6 +1289,7 @@ public partial class MainWindow : Window
         BlurSwitch.IsChecked = _settings.Blur;
         AutostartSwitch.IsChecked = _settings.Autostart;
         HttpApiSwitch.IsChecked = _settings.HttpApiEnabled;
+        HttpApiPortBox.Text = _settings.HttpApiPort.ToString();
         FolderAutoDeleteSwitch.IsChecked = _settings.FolderAutoDelete;
         FolderDaysBox.Text = (_settings.FolderAutoDeleteDays > 0 ? _settings.FolderAutoDeleteDays : 30).ToString();
         RefreshFolderDays();
@@ -1456,8 +1458,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Starts or stops the local API to match the setting. A busy port turns the setting back off
-    /// instead of leaving the switch on while nothing is listening.
+    /// Starts or stops the local API to match the setting. A port that cannot be opened turns the
+    /// setting back off instead of leaving the switch on while nothing is listening.
     /// </summary>
     private bool ApplyHttpApiSetting()
     {
@@ -1466,8 +1468,61 @@ public partial class MainWindow : Window
 
         _settings.HttpApiEnabled = false;
         SettingsStore.Save(_settings);
-        ShowToast("HTTP-сервер не запущен: порт " + HttpApi.Port + " занят");
+        ShowToast("HTTP-сервер не запущен: порт " + _settings.HttpApiPort + " недоступен");
         return false;
+    }
+
+    private void HttpApiPortBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) { CommitHttpApiPort(); Keyboard.ClearFocus(); }
+    }
+
+    private void HttpApiPortBox_LostFocus(object sender, RoutedEventArgs e) => CommitHttpApiPort();
+
+    /// <summary>
+    /// Takes the port from the field and keeps it only if the listener opens it. While the server
+    /// runs, a port that fails rolls back to the previous one, so a typo does not turn the API off.
+    /// </summary>
+    private void CommitHttpApiPort()
+    {
+        if (_initializing) return;
+
+        var port = int.TryParse(HttpApiPortBox.Text.Trim(), out var parsed) ? parsed : _settings.HttpApiPort;
+        port = Math.Clamp(port, 1024, 65535);
+        HttpApiPortBox.Text = port.ToString();
+        if (port == _settings.HttpApiPort) return;
+
+        var previous = _settings.HttpApiPort;
+        _settings.HttpApiPort = port;
+
+        if (_settings.HttpApiEnabled)
+        {
+            if (App.SetHttpApiEnabled(true))
+            {
+                SettingsStore.Save(_settings);
+                ShowToast("HTTP-сервер перезапущен на порту " + port);
+                return;
+            }
+
+            _settings.HttpApiPort = previous;
+            HttpApiPortBox.Text = previous.ToString();
+            if (App.SetHttpApiEnabled(true))
+            {
+                ShowToast("Порт " + port + " недоступен, сервер остался на " + previous);
+                return;
+            }
+
+            _settings.HttpApiEnabled = false;
+            _initializing = true;
+            HttpApiSwitch.IsChecked = false;
+            _initializing = false;
+            SettingsStore.Save(_settings);
+            ShowToast("HTTP-сервер не запущен: порт " + port + " недоступен");
+            return;
+        }
+
+        SettingsStore.Save(_settings);
+        ShowToast("Порт HTTP-сервера: " + port);
     }
 
     /// <summary>The day count only makes sense while the switch is on, so it hides with it.</summary>

@@ -802,11 +802,23 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Text="HTTP-сервер" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="Локальный API на 127.0.0.1:49521 для внешних сценариев. Выключен по умолчанию"
+                                    <TextBlock Text="Локальный API для внешних сценариев. Выключен по умолчанию"
                                                Style="{StaticResource RowHint}" MaxWidth="430"/>
                                 </StackPanel>
-                                <ToggleButton x:Name="HttpApiSwitch" Grid.Column="1" Style="{StaticResource Switch}"
-                                              VerticalAlignment="Center" Click="HttpApiSwitch_Click"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="порт" FontSize="11.5" Foreground="{DynamicResource DimBrush}"
+                                               VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <Border Width="64" Height="32" CornerRadius="8" BorderThickness="1"
+                                            BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource FieldBrush}" Padding="9,0">
+                                        <TextBox x:Name="HttpApiPortBox" Background="Transparent" BorderThickness="0"
+                                                 Foreground="{DynamicResource FgBrush}" CaretBrush="{DynamicResource AccentBrush}"
+                                                 FontSize="12.5" MaxLength="5" VerticalContentAlignment="Center"
+                                                 TextAlignment="Center" LostFocus="HttpApiPortBox_LostFocus"
+                                                 PreviewKeyDown="HttpApiPortBox_KeyDown"/>
+                                    </Border>
+                                    <ToggleButton x:Name="HttpApiSwitch" Style="{StaticResource Switch}"
+                                                  VerticalAlignment="Center" Margin="10,0,0,0" Click="HttpApiSwitch_Click"/>
+                                </StackPanel>
                             </Grid>
                         </Border>
 

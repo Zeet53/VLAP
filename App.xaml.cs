@@ -89,7 +89,7 @@ public partial class App : Application
 
         if (Settings.HttpApiEnabled && !SetHttpApiEnabled(true))
             _tray?.ShowBalloonTip(6000, "VLAP",
-                "HTTP-сервер не запущен: порт " + HttpApi.Port + " занят", WinForms.ToolTipIcon.Warning);
+                "HTTP-сервер не запущен: порт " + Settings.HttpApiPort + " недоступен", WinForms.ToolTipIcon.Warning);
 
         var showRequested = Array.Exists(e.Args, a => string.Equals(a, "--show", StringComparison.OrdinalIgnoreCase));
         var settingsRequested = Array.Exists(e.Args, a => string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase));
@@ -186,7 +186,7 @@ public partial class App : Application
         DisposeApi();
         if (Overlay == null) return false;
 
-        var api = new HttpApi(Overlay);
+        var api = new HttpApi(Overlay, Settings.HttpApiPort);
         if (!api.Start())
         {
             api.Dispose();

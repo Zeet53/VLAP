@@ -46,8 +46,11 @@ public sealed class PresetDto
 /// </summary>
 public sealed class HttpApi : IDisposable
 {
-    public const int Port = 49521;
-    private static readonly string Prefix = "http://127.0.0.1:" + Port + "/";
+    /// <summary>
+    /// Port used until the user picks another one. Sits below the Windows dynamic range, where
+    /// Hyper-V, WSL and Docker reserve blocks at startup and grab whatever is around 49xxx.
+    /// </summary>
+    public const int DefaultPort = 8527;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -56,12 +59,14 @@ public sealed class HttpApi : IDisposable
     };
 
     private readonly MainWindow _window;
+    private readonly string _prefix;
     private readonly HttpListener _listener = new();
     private bool _started;
 
-    public HttpApi(MainWindow window)
+    public HttpApi(MainWindow window, int port)
     {
         _window = window;
+        _prefix = "http://127.0.0.1:" + port + "/";
     }
 
     /// <summary>Last reason the port could not be opened; null when it opened or before an attempt.</summary>
@@ -72,18 +77,18 @@ public sealed class HttpApi : IDisposable
     {
         try
         {
-            _listener.Prefixes.Add(Prefix);
+            _listener.Prefixes.Add(_prefix);
             _listener.Start();
             _started = true;
             LastError = null;
-            SettingsStore.Log("http api: listening on " + Prefix);
+            SettingsStore.Log("http api: listening on " + _prefix);
             _ = Task.Run(LoopAsync);
             return true;
         }
         catch (Exception ex)
         {
             LastError = ex.Message;
-            SettingsStore.Log("http api: cannot listen on " + Prefix + ": " + ex.Message);
+            SettingsStore.Log("http api: cannot listen on " + _prefix + ": " + ex.Message);
             return false;
         }
     }

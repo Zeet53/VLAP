@@ -271,6 +271,9 @@ public sealed class AppSettings
     /// <summary>Loopback JSON API for external tools. Off by default; missing in older files means off.</summary>
     public bool HttpApiEnabled { get; set; }
 
+    /// <summary>Port the local API listens on. Missing in older files means the default port.</summary>
+    public int HttpApiPort { get; set; } = HttpApi.DefaultPort;
+
     /// <summary>Order the grid by how often each entry is started instead of the order the user dragged tiles into.</summary>
     public bool SortByUsage { get; set; } = true;
 
@@ -304,6 +307,7 @@ public sealed class AppSettings
         SearchAutoClear = other.SearchAutoClear;
         ShowPresetsOnMain = other.ShowPresetsOnMain;
         HttpApiEnabled = other.HttpApiEnabled;
+        HttpApiPort = other.HttpApiPort;
         SortByUsage = other.SortByUsage;
         FolderAutoDelete = other.FolderAutoDelete;
         FolderAutoDeleteDays = other.FolderAutoDeleteDays;
@@ -324,6 +328,13 @@ public sealed class AppSettings
         Presets ??= new List<Preset>();
         Categories ??= new List<AppCategory>();
         Removed ??= new List<string>();
+
+        // A hand-edited or imported file can carry a port the listener cannot use.
+        if (HttpApiPort < 1024 || HttpApiPort > 65535)
+        {
+            HttpApiPort = HttpApi.DefaultPort;
+            changed = true;
+        }
 
         foreach (var preset in Presets)
         {
