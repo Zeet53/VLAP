@@ -234,6 +234,27 @@ public static class CategoryRegistry
         key != null && _labels.TryGetValue(key, out var label) ? label : key ?? "";
 }
 
+/// <summary>One category as a tickable tag inside a dialog.</summary>
+public sealed class CategoryPick : INotifyPropertyChanged
+{
+    public string Key { get; init; } = "";
+    public string Label { get; init; } = "";
+
+    private bool _isOn;
+    public bool IsOn
+    {
+        get => _isOn;
+        set
+        {
+            if (_isOn == value) return;
+            _isOn = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsOn)));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
+
 public sealed class Preset
 {
     public string Name { get; set; } = "";

@@ -10,27 +10,6 @@ namespace VLAP;
 
 public partial class AppEditorWindow : Window
 {
-    /// <summary>One category as a tickable tag in the dialog.</summary>
-    public sealed class CategoryPick : System.ComponentModel.INotifyPropertyChanged
-    {
-        public string Key { get; init; } = "";
-        public string Label { get; init; } = "";
-
-        private bool _isOn;
-        public bool IsOn
-        {
-            get => _isOn;
-            set
-            {
-                if (_isOn == value) return;
-                _isOn = value;
-                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(IsOn)));
-            }
-        }
-
-        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
-    }
-
     private readonly List<CategoryPick> _picks = new();
 
     /// <summary>Filled in when the dialog is confirmed; the caller writes it onto the entry.</summary>

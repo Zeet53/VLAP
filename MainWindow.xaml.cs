@@ -1804,8 +1804,8 @@ public partial class MainWindow : Window
 
     private void SetupDropTargets()
     {
-        // dropping on the main grid while a category tab is active tags the new entry with it;
-        // under «Все» there is no tag
+        // dropping on the main grid while a category tab is active opens the picker with that
+        // category already ticked; under «Все» the picker starts empty
         SetupDropTarget(AppsDropZone,
             on => { if (on) ShowDropHint(AppsDropHint); else HideDropHint(AppsDropHint); },
             () => _category == "all" ? null : _category);
@@ -1912,8 +1912,34 @@ public partial class MainWindow : Window
     private int AddPaths(IEnumerable<string> paths, string? category = null)
     {
         var added = 0;
-        foreach (var path in paths)
-            if (AddPath(path, category)) added++;
+
+        // the first file starts from the tab it was dropped on; the next ones keep whatever
+        // was ticked for the file before, so a batch of five does not need the same ticks five times
+        List<string>? preselected = string.IsNullOrEmpty(category) ? null : new List<string> { category! };
+
+        // the picker belongs to the HUD: the panel has to stay open while the dialog is on screen
+        var suppress = _suppressDeactivate;
+        _suppressDeactivate = true;
+        try
+        {
+            foreach (var path in paths)
+            {
+                if (!CanAdd(path)) continue;
+
+                var keys = AskCategories(path, preselected);
+                if (keys == null) break; // cancelled: the rest of the batch is left out
+
+                if (AddPath(path, keys))
+                {
+                    added++;
+                    preselected = keys;
+                }
+            }
+        }
+        finally
+        {
+            _suppressDeactivate = suppress;
+        }
 
         if (added == 0) return 0;
 
@@ -1927,8 +1953,39 @@ public partial class MainWindow : Window
         return added;
     }
 
+    /// <summary>True when the path turns into an entry that is not in the list yet.</summary>
+    private bool CanAdd(string path)
+    {
+        try
+        {
+            var (kind, _, _, target, _) = AppPath.Describe(path);
+            return kind.Length > 0 &&
+                   !_settings.Apps.Any(a => string.Equals(a.Target, target, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception ex)
+        {
+            SettingsStore.Log("add path " + path + ": " + ex.Message);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Asks which categories a new entry starts with. Null means the user cancelled,
+    /// an empty list means the entry is added without a category.
+    /// </summary>
+    private List<string>? AskCategories(string path, IEnumerable<string>? preselected)
+    {
+        // no categories to tick: straight in, same as confirming an empty list
+        if (_settings.Categories.Count == 0) return new List<string>();
+
+        var dialog = new AddCategoriesWindow(
+            _settings.Categories, Path.GetFileNameWithoutExtension(path), preselected) { Owner = this };
+
+        return dialog.ShowDialog() == true ? dialog.Result : null;
+    }
+
     /// <summary>Turns a dropped/picked exe, shortcut or folder into a list entry. False if it is already there.</summary>
-    private bool AddPath(string path, string? category = null)
+    private bool AddPath(string path, IReadOnlyList<string> categories)
     {
         try
         {
@@ -1952,19 +2009,17 @@ public partial class MainWindow : Window
                 IconSource = icon,
                 LaunchKind = kind,
                 Executable = executable,
-                // categories are tags: a new entry starts with none and shows up under «Все»
                 // a folder starts its countdown the moment it is added, using the defaults from settings
                 LastOpenedAt = kind == "folder" ? DateTime.UtcNow : null,
                 AutoDelete = _settings.FolderAutoDelete,
                 AutoDeleteDays = _settings.FolderAutoDeleteDays > 0 ? _settings.FolderAutoDeleteDays : 30
             };
 
-            // dropped into a specific category tab — carry that tag; stale keys are ignored
-            if (!string.IsNullOrEmpty(category) && CategoryRegistry.Exists(category))
-            {
-                entry.Categories.Add(category!);
-                entry.RefreshCategoryLabel();
-            }
+            // stale keys are ignored: a category can be deleted while the picker is open
+            foreach (var key in categories)
+                if (CategoryRegistry.Exists(key) && !entry.Categories.Contains(key, StringComparer.OrdinalIgnoreCase))
+                    entry.Categories.Add(key);
+            if (entry.Categories.Count > 0) entry.RefreshCategoryLabel();
 
             _settings.Apps.Add(entry);
             return true;
