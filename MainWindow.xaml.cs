@@ -509,7 +509,8 @@ public partial class MainWindow : Window
     /// <summary>Feeds the «часто используемые» order; counts even while that order is switched off.</summary>
     private static void NoteUsage(AppEntry app)
     {
-        app.LaunchCount++;
+        app.Launches.Add(DateTime.UtcNow);
+        app.TrimLaunches();
         app.LastUsedAt = DateTime.UtcNow;
     }
 
@@ -891,10 +892,10 @@ public partial class MainWindow : Window
         // the list order is the order the user arranged the tiles in, so it is not re-sorted here
         var list = query.ToList();
 
-        // «часто используемые» order: the sort is stable, so equal counts keep the hand-made order
+        // «часто используемые» order: launches of the rolling month, not the whole history
         if (_settings.SortByUsage && term.Length == 0)
         {
-            list = list.OrderByDescending(a => a.LaunchCount)
+            list = list.OrderByDescending(a => a.RecentLaunches)
                        .ThenByDescending(a => a.LastUsedAt ?? DateTime.MinValue)
                        .ToList();
         }

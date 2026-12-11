@@ -18,6 +18,12 @@
     <AssemblyTitle>VLAP — Virtual Launch Assistant Panel</AssemblyTitle>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- local notes and test harnesses in development/ are never part of the app -->
+    <Compile Remove="development/**"/>
+    <Page Remove="development/**"/>
+  </ItemGroup>
+
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
     <DebugType>none</DebugType>

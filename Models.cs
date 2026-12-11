@@ -114,9 +114,34 @@ public sealed class AppEntry : INotifyPropertyChanged
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DateTime? LastOpenedAt { get; set; }
 
-    /// <summary>How many times the entry was actually started; drives the «часто используемые» order.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public int LaunchCount { get; set; }
+    /// <summary>How long a launch keeps counting toward the «часто используемые» order.</summary>
+    public static readonly TimeSpan UsageWindow = TimeSpan.FromDays(30);
+
+    /// <summary>
+    /// Launch times inside the window, newest last. Older ones are dropped on load and on every
+    /// launch, so the list never holds more than a month of history.
+    /// </summary>
+    public List<DateTime> Launches { get; set; } = new();
+
+    /// <summary>Launches made inside the window; an old total has no dates and is not counted.</summary>
+    [JsonIgnore]
+    public int RecentLaunches
+    {
+        get
+        {
+            if (Launches == null || Launches.Count == 0) return 0;
+            var cutoff = DateTime.UtcNow - UsageWindow;
+            return Launches.Count(t => t >= cutoff);
+        }
+    }
+
+    /// <summary>Drops launch times that have left the window, so settings.json does not grow forever.</summary>
+    public void TrimLaunches()
+    {
+        Launches ??= new List<DateTime>();
+        var cutoff = DateTime.UtcNow - UsageWindow;
+        Launches.RemoveAll(t => t < cutoff);
+    }
 
     /// <summary>When the entry was last started. Null means it has never been started from here.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -361,6 +386,17 @@ public sealed class AppSettings
         {
             if (preset.AppIds == null) { preset.AppIds = new List<string>(); changed = true; }
             if (preset.Apps == null) { preset.Apps = new List<string>(); changed = true; }
+        }
+
+        foreach (var app in Apps)
+        {
+            // an older or hand-edited file can leave the list out entirely
+            if (app.Launches == null)
+            {
+                app.Launches = new List<DateTime>();
+                changed = true;
+            }
+            app.TrimLaunches();
         }
 
         foreach (var app in Apps)

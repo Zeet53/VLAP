@@ -771,7 +771,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Text="Сначала часто используемые" Style="{StaticResource RowTitle}"/>
-                                    <TextBlock Text="Плитки идут по числу запусков. Выключено — порядок остаётся таким, каким его перетащили"
+                                    <TextBlock Text="Плитки идут по числу запусков за последний месяц. Выключено — порядок остаётся таким, каким его перетащили"
                                                Style="{StaticResource RowHint}" MaxWidth="430"/>
                                 </StackPanel>
                                 <ToggleButton x:Name="SortByUsageSwitch" Grid.Column="1" Style="{StaticResource Switch}"
