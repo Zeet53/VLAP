@@ -886,11 +886,38 @@ public partial class MainWindow : Window
 
         if (_category != "all")
             query = query.Where(a => a.InCategory(_category));
-        if (term.Length > 0)
-            query = query.Where(a => a.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase));
 
         // the list order is the order the user arranged the tiles in, so it is not re-sorted here
-        var list = query.ToList();
+        List<AppEntry> list;
+        if (term.Length > 0)
+        {
+            var candidates = query.ToList();
+            var real = candidates
+                .Where(a => a.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase))
+                .ToList();
+
+            // a few real hits stay as they are; otherwise the other layout is searched too, so
+            // typing in the wrong layout still finds the tile
+            if (real.Count >= 3)
+            {
+                list = real;
+            }
+            else
+            {
+                var altTerm = KeyboardLayout.Translate(term);
+                list = string.Equals(altTerm, term, StringComparison.Ordinal)
+                    ? real
+                    : candidates
+                        .Where(a =>
+                            a.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase) ||
+                            a.Name.Contains(altTerm, StringComparison.CurrentCultureIgnoreCase))
+                        .ToList();
+            }
+        }
+        else
+        {
+            list = query.ToList();
+        }
 
         // «часто используемые» order: launches of the rolling month, not the whole history
         if (_settings.SortByUsage && term.Length == 0)

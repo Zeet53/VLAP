@@ -237,6 +237,44 @@ public sealed class AppCategory : INotifyPropertyChanged
 }
 
 /// <summary>Maps category keys to their user-visible names, so entries can resolve a label without a settings reference.</summary>
+/// <summary>Maps typed text between the English and Russian keyboard layouts, key for key.</summary>
+public static class KeyboardLayout
+{
+    private static readonly Dictionary<char, char> ToRussian = new()
+    {
+        ['`'] = 'ё', ['~'] = 'Ё',
+        ['q'] = 'й', ['w'] = 'ц', ['e'] = 'у', ['r'] = 'к', ['t'] = 'е', ['y'] = 'н',
+        ['u'] = 'г', ['i'] = 'ш', ['o'] = 'щ', ['p'] = 'з', ['['] = 'х', [']'] = 'ъ',
+        ['Q'] = 'Й', ['W'] = 'Ц', ['E'] = 'У', ['R'] = 'К', ['T'] = 'Е', ['Y'] = 'Н',
+        ['U'] = 'Г', ['I'] = 'Ш', ['O'] = 'Щ', ['P'] = 'З', ['{'] = 'Х', ['}'] = 'Ъ',
+        ['a'] = 'ф', ['s'] = 'ы', ['d'] = 'в', ['f'] = 'а', ['g'] = 'п', ['h'] = 'р',
+        ['j'] = 'о', ['k'] = 'л', ['l'] = 'д', [';'] = 'ж', ['\''] = 'э',
+        ['A'] = 'Ф', ['S'] = 'Ы', ['D'] = 'В', ['F'] = 'А', ['G'] = 'П', ['H'] = 'Р',
+        ['J'] = 'О', ['K'] = 'Л', ['L'] = 'Д', [':'] = 'Ж', ['"'] = 'Э',
+        ['z'] = 'я', ['x'] = 'ч', ['c'] = 'с', ['v'] = 'м', ['b'] = 'и', ['n'] = 'т',
+        ['m'] = 'ь', [','] = 'б', ['.'] = 'ю', ['/'] = '.',
+        ['Z'] = 'Я', ['X'] = 'Ч', ['C'] = 'С', ['V'] = 'М', ['B'] = 'И', ['N'] = 'Т',
+        ['M'] = 'Ь', ['<'] = 'Б', ['>'] = 'Ю', ['?'] = ','
+    };
+
+    private static readonly Dictionary<char, char> ToEnglish =
+        ToRussian.ToDictionary(pair => pair.Value, pair => pair.Key);
+
+    /// <summary>The same key presses read in the other layout; keys with no pair stay as they are.</summary>
+    public static string Translate(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return text;
+
+        var chars = text.ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+        {
+            if (ToRussian.TryGetValue(chars[i], out var ru)) chars[i] = ru;
+            else if (ToEnglish.TryGetValue(chars[i], out var en)) chars[i] = en;
+        }
+        return new string(chars);
+    }
+}
+
 public static class CategoryRegistry
 {
     private static Dictionary<string, string> _labels = new(System.StringComparer.OrdinalIgnoreCase);
