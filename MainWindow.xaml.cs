@@ -887,14 +887,18 @@ public partial class MainWindow : Window
         if (_category != "all")
             query = query.Where(a => a.InCategory(_category));
 
+        // shows what the grid is actually searching by: the typed text, the other layout, or both
+        var watermark = term;
+
         // the list order is the order the user arranged the tiles in, so it is not re-sorted here
         List<AppEntry> list;
         if (term.Length > 0)
         {
             var candidates = query.ToList();
-            var real = candidates
-                .Where(a => a.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase))
-                .ToList();
+            bool RealMatch(AppEntry a) =>
+                a.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase);
+
+            var real = candidates.Where(RealMatch).ToList();
 
             // a few real hits stay as they are; otherwise the other layout is searched too, so
             // typing in the wrong layout still finds the tile
@@ -905,13 +909,27 @@ public partial class MainWindow : Window
             else
             {
                 var altTerm = KeyboardLayout.Translate(term);
-                list = string.Equals(altTerm, term, StringComparison.Ordinal)
-                    ? real
-                    : candidates
-                        .Where(a =>
-                            a.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase) ||
-                            a.Name.Contains(altTerm, StringComparison.CurrentCultureIgnoreCase))
-                        .ToList();
+                if (string.Equals(altTerm, term, StringComparison.Ordinal))
+                {
+                    list = real;
+                }
+                else
+                {
+                    bool AltMatch(AppEntry a) =>
+                        a.Name.Contains(altTerm, StringComparison.CurrentCultureIgnoreCase);
+
+                    var alt = candidates.Where(a => !RealMatch(a) && AltMatch(a)).ToList();
+                    if (alt.Count == 0 && real.Count == 0)
+                    {
+                        list = real;
+                    }
+                    else
+                    {
+                        list = candidates.Where(a => RealMatch(a) || AltMatch(a)).ToList();
+                        if (real.Count > 0 && alt.Count > 0) watermark = term + " + " + altTerm;
+                        else if (alt.Count > 0) watermark = altTerm;
+                    }
+                }
             }
         }
         else
@@ -938,7 +956,7 @@ public partial class MainWindow : Window
 
         // Dota-style ghost letters: the query lives in the middle of the grid, not in a field.
         // only what is actually being typed is shown: a held term keeps filtering without any text
-        SearchWatermark.Text = _query;
+        SearchWatermark.Text = watermark;
         SearchWatermark.Visibility = _settings.TypeToSearch && typed.Length > 0
             ? Visibility.Visible
             : Visibility.Collapsed;
